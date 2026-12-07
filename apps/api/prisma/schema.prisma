@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CaseStatus {
+  DRAFT
+  NEW
+  NEEDS_INFO
+  ASSIGNED
+  UNDER_INSPECTION
+  WORK_IN_PROGRESS
+  RESOLUTION_PENDING_VERIFICATION
+  RESOLVED
+  REJECTED
+  REOPENED
+  EXPIRED
+  MERGED
+}
+
+enum Role {
+  CITIZEN    @map("citizen")
+  OFFICER    @map("officer")
+  SUPERVISOR @map("supervisor")
+  WARD_ADMIN @map("ward_admin")
+  WORKER     @map("worker")
+  ADMIN      @map("admin")
+  SYSTEM     @map("system")
+}
+
+enum DraftStatus {
+  OPEN
+  CLAIMED
+  EXPIRED
+}
+
+enum Channel {
+  APP      @map("app")
+  TELEGRAM @map("telegram")
+  WHATSAPP @map("whatsapp")
+}
+
+model User {
+  id                  String               @id @default(uuid()) @db.Uuid
+  phone               String               @unique @db.VarChar(32)
+  name                String?              @db.VarChar(160)
+  role                Role                 @default(CITIZEN)
+  language            String               @default("en") @db.VarChar(10)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  reports             Report[]
+  channelLinks        ChannelLink[]
+  notifications       Notification[]
+  departmentId        String?              @map("department_id") @db.Uuid
+  department          Department?          @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  refreshSessions     RefreshSession[]
+  caseLinks           CaseLink[]           @relation("CaseLinker")
+  wardAssignments     UserWardAssignment[]
+  assignedWorkerCases Case[]               @relation("AssignedWorker")
+
+  @@index([departmentId])
+  @@map("users")
+}
+
+model OtpChallenge {
+  id           String    @id @default(uuid()) @db.Uuid
+  phone        String    @db.VarChar(32)
+  provider     String    @db.VarChar(20)
+  codeHash     String?   @map("code_hash") @db.Char(64)
+  attemptCount Int       @default(0) @map("attempt_count")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt   DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([phone, createdAt])
+  @@map("otp_challenges")
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("refresh_sessions")
+}
+
+model Case {
+  id                  String            @id @default(uuid()) @db.Uuid
+  typeKey             String?           @map("type_key") @db.VarChar(80)
+  status              CaseStatus        @default(DRAFT)
+  priority            String            @default("normal") @db.VarChar(30)
+  locationLat         Float?            @map("location_lat")
+  locationLng         Float?            @map("location_lng")
+  wardId              String?           @map("ward_id") @db.VarChar(80)
+  departmentId        String?           @map("department_id") @db.Uuid
+  assigneeId          String?           @map("assignee_id") @db.Uuid
+  assignedWorkerName  String?           @map("assigned_worker_name") @db.VarChar(160)
+  assignedWorkerPhone String?           @map("assigned_worker_phone") @db.VarChar(32)
+  assignedWorkerAt    DateTime?         @map("assigned_worker_at") @db.Timestamptz(6)
+  assignedWorkerId    String?           @map("assigned_worker_id") @db.Uuid
+  mergedIntoId        String?           @map("merged_into_id") @db.Uuid
+  summary             String?           @db.Text
+  linkedCount         Int               @default(1) @map("linked_count")
+  reopenCount         Int               @default(0) @map("reopen_count")
+  slaDueAt            DateTime?         @map("sla_due_at") @db.Timestamptz(6)
+  slaLevel            Int               @default(0) @map("sla_level")
+  escalatedAt         DateTime?         @map("escalated_at") @db.Timestamptz(6)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  reports             Report[]
+  draft               Draft?
+  auditLogs           AuditLog[]
+  resolutionProofs    ResolutionProof[]
+  notifications       Notification[]
+  caseLinks           CaseLink[]
+  mergedInto          Case?             @relation("CaseMerges", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedCases         Case[]            @relation("CaseMerges")
+  department          Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  assignedWorker      User?             @relation("AssignedWorker", fields: [assignedWorkerId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([slaDueAt, status])
+  @@index([mergedIntoId])
+  @@index([assignedWorkerId, status])
+  @@map("cases")
+}
+
+model Draft {
+  id             String      @id @default(uuid()) @db.Uuid
+  channel        Channel
+  externalId     String?     @map("external_id") @db.VarChar(255)
+  claimTokenHash String      @map("claim_token_hash") @db.Char(64)
+  payload        Json        @default("{}")
+  expiresAt      DateTime    @map("expires_at") @db.Timestamptz(6)
+  status         DraftStatus @default(OPEN)
+  caseId         String      @unique @map("case_id") @db.Uuid
+  case           Case        @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  claimedAt      DateTime?   @map("claimed_at") @db.Timestamptz(6)
+
+  @@index([status, expiresAt])
+  @@map("drafts")
+}
+
+model Report {
+  id               String     @id @default(uuid()) @db.Uuid
+  caseId           String     @map("case_id") @db.Uuid
+  reporterId       String     @map("reporter_id") @db.Uuid
+  description      String     @db.Text
+  locationLat      Float      @map("location_lat")
+  locationLng      Float      @map("location_lng")
+  aiInterpretation Json?      @map("ai_interpretation")
+  duplicateScore   Float?     @map("duplicate_score")
+  sourceChannel    Channel    @map("source_channel")
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  case             Case       @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  reporter         User       @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  evidence         Evidence[]
+  caseLinks        CaseLink[]
+
+  @@index([caseId, createdAt])
+  @@index([reporterId, createdAt])
+  @@map("reports")
+}
+
+model Evidence {
+  id         String   @id @default(uuid()) @db.Uuid
+  reportId   String   @map("report_id") @db.Uuid
+  kind       String   @default("before") @db.VarChar(20)
+  url        String   @db.Text
+  publicId   String   @map("public_id") @db.VarChar(255)
+  uploaderId String   @map("uploader_id") @db.Uuid
+  gpsLat     Float    @map("gps_lat")
+  gpsLng     Float    @map("gps_lng")
+  capturedAt DateTime @map("captured_at") @db.Timestamptz(6)
+  checks     Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  report     Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@map("evidence")
+}
+
+model CaseLink {
+  id           String    @id @default(uuid()) @db.Uuid
+  reportId     String    @map("report_id") @db.Uuid
+  caseId       String    @map("case_id") @db.Uuid
+  linkedBy     String    @map("linked_by") @db.Uuid
+  matchScore   Float     @map("match_score")
+  linkedAt     DateTime  @default(now()) @map("linked_at") @db.Timestamptz(6)
+  splitAt      DateTime? @map("split_at") @db.Timestamptz(6)
+  report       Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  case         Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  linkedByUser User      @relation("CaseLinker", fields: [linkedBy], references: [id], onDelete: Restrict)
+
+  @@index([caseId, linkedAt])
+  @@index([reportId, linkedAt])
+  @@map("case_links")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  caseId    String   @map("case_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  actorRole Role     @map("actor_role")
+  action    String   @db.VarChar(80)
+  before    Json
+  after     Json
+  reason    String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  case      Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+  @@map("audit_log")
+}
+
+model ResolutionProof {
+  id           String    @id @default(uuid()) @db.Uuid
+  caseId       String    @map("case_id") @db.Uuid
+  submittedBy  String    @map("submitted_by") @db.Uuid
+  url          String    @db.Text
+  publicId     String    @map("public_id") @db.VarChar(255)
+  gpsLat       Float     @map("gps_lat")
+  gpsLng       Float     @map("gps_lng")
+  capturedAt   DateTime  @map("captured_at") @db.Timestamptz(6)
+  notes        String    @db.Text
+  aiAssessment Json?     @map("ai_assessment")
+  decision     String    @default("PENDING") @db.VarChar(20)
+  reviewedBy   String?   @map("reviewed_by") @db.Uuid
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewReason String?   @map("review_reason") @db.Text
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  case         Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+  @@map("resolution_proofs")
+}
+
+model ChannelLink {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  channel    Channel
+  externalId String   @map("external_id") @db.VarChar(255)
+  linkedAt   DateTime @default(now()) @map("linked_at") @db.Timestamptz(6)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channel, externalId])
+  @@index([userId, channel])
+  @@map("channel_links")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  caseId    String    @map("case_id") @db.Uuid
+  channel   Channel
+  template  String    @db.VarChar(80)
+  status    String    @default("PENDING") @db.VarChar(20)
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  case      Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, caseId, createdAt])
+  @@map("notifications")
+}
+
+model Department {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String        @unique @db.VarChar(160)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  users        User[]
+  cases        Case[]
+  reportTypes  ReportType[]
+  serviceAreas ServiceArea[]
+
+  @@map("departments")
+}
+
+model ReportType {
+  key                 String      @id @db.VarChar(80)
+  label               String      @db.VarChar(160)
+  evidenceRules       Json        @default("{}") @map("evidence_rules")
+  priorityRules       Json        @default("{}") @map("priority_rules")
+  defaultPriority     String      @default("normal") @map("default_priority") @db.VarChar(30)
+  slaHours            Int         @default(72) @map("sla_hours")
+  defaultDepartmentId String?     @map("default_department_id") @db.Uuid
+  defaultDepartment   Department? @relation(fields: [defaultDepartmentId], references: [id], onDelete: SetNull)
+
+  @@index([defaultDepartmentId])
+  @@map("report_types")
+}
+
+model ServiceArea {
+  id           String               @id @default(uuid()) @db.Uuid
+  wardId       String               @unique @map("ward_id") @db.VarChar(80)
+  departmentId String               @map("department_id") @db.Uuid
+  boundary     Json                 @db.JsonB
+  department   Department           @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  wardAdmins   UserWardAssignment[]
+
+  @@index([departmentId])
+  @@map("service_areas")
+}
+
+model UserWardAssignment {
+  userId      String      @map("user_id") @db.Uuid
+  wardId      String      @map("ward_id") @db.VarChar(80)
+  assignedAt  DateTime    @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceArea ServiceArea @relation(fields: [wardId], references: [wardId], onDelete: Cascade)
+
+  @@id([userId, wardId])
+  @@index([wardId])
+  @@map("user_ward_assignments")
+}

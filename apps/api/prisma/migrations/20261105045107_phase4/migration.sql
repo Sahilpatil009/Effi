@@ -1,0 +1,4 @@
+-- No schema changes are required in this migration.
+-- The generated draft attempted to drop indexes before the routing migration
+-- creates them. Their definitions are represented in schema.prisma and are
+-- created by 20261106000000_routing_sla_abuse_controls.

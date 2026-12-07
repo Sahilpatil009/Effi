@@ -1,0 +1,46 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+
+# Local environment files and secrets. Keep the safe template tracked.
+.env
+.env.*
+!.env.example
+
+# Private keys, certificates, service credentials, and local secret stores.
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+service-account*.json
+serviceAccount*.json
+credentials*.json
+secrets.*
+.secrets/
+
+# Logs and local runtime artifacts.
+*.log
+*.pid
+*.seed
+*.tsbuildinfo
+tmp/
+temp/
+uploads/
+*.dump
+*.sql.gz
+
+# Generated Prisma client and local database files.
+apps/api/generated/
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+
+# Local editor and operating-system files.
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

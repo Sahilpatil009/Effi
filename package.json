@@ -1,0 +1,27 @@
+{
+  "name": "effi",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build --workspace @effi/shared && npm run db:generate && concurrently -k -n web,api -c blue,green \"npm run dev --workspace @effi/web\" \"npm run dev --workspace @effi/api\"",
+    "dev:web": "npm run build --workspace @effi/shared && npm run dev --workspace @effi/web",
+    "dev:api": "npm run build --workspace @effi/shared && npm run db:generate && npm run dev --workspace @effi/api",
+    "build": "npm run build --workspace @effi/shared && npm run db:generate && npm run build --workspace @effi/api && npm run build --workspace @effi/web",
+    "typecheck": "npm run build --workspace @effi/shared && npm run db:generate && npm run typecheck --workspace @effi/api && npm run typecheck --workspace @effi/web",
+    "test": "npm run test --workspace @effi/api",
+    "db:generate": "npm run db:generate --workspace @effi/api",
+    "db:migrate": "npm run db:migrate --workspace @effi/api",
+    "db:migrate:dev": "npm run db:migrate:dev --workspace @effi/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}
