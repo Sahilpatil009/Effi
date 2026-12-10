@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authenticatedApi, readSession } from "../../lib/api";
+import { WorkspaceFrame } from "../workspace-frame";
 
 type WorkerTask = { id: string; wardId: string | null; typeKey: string | null; status: string; priority: string; summary: string | null; slaDueAt: string | null; createdAt: string };
 type WorkerDashboard = { worker: { id: string; name: string | null }; total: number; items: WorkerTask[] };
@@ -26,8 +27,7 @@ export default function WorkerDashboardPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  return <main className="page-shell">
-    <nav className="topbar"><a className="brand" href="/">Effi<span> worker workspace</span></a><a className="text-link" href="/">Home</a></nav>
+  return <WorkspaceFrame role="worker" subtitle="Field assignments">
     <section className="content-wrap ward-dashboard">
       <p className="eyebrow">Field worker</p><h1>My assigned work</h1>
       <p className="muted">Open a task to see its location and report details. When work is ready, submit a fresh after-photo with location access enabled. Your ward officer will review it.</p>
@@ -42,5 +42,5 @@ export default function WorkerDashboardPage() {
         </article>)}</div>}
       </>}
     </section>
-  </main>;
+  </WorkspaceFrame>;
 }

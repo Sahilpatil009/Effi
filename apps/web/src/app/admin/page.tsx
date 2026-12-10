@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authenticatedApi, readSession, roleHomePath } from "../../lib/api";
+import { WorkspaceFrame } from "../workspace-frame";
 
 type AdminConfig = { departments: Array<{ id: string; name: string }>; reportTypes: Array<{ key: string; label: string }>; serviceAreas: Array<{ wardId: string }> };
 type WardAdmin = { id: string; name: string | null; phone: string; wardIds: string[] };
@@ -61,8 +62,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <main className="page-shell">
-      <nav className="topbar"><a className="brand" href="/">Effi<span> administration</span></a><div className="nav-actions"><a className="text-link" href="/officer/cases">Case queue</a><a className="text-link" href="/">Home</a></div></nav>
+    <WorkspaceFrame role="admin" subtitle="Service command center">
       <section className="content-wrap admin-dashboard">
         <p className="eyebrow">Admin workspace</p>
         <h1>Manage Effi</h1>
@@ -101,6 +101,6 @@ export default function AdminDashboardPage() {
           </section>
         </>}
       </section>
-    </main>
+    </WorkspaceFrame>
   );
 }

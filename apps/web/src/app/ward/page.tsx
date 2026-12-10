@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authenticatedApi, readSession, roleHomePath } from "../../lib/api";
+import { WorkspaceFrame } from "../workspace-frame";
 
 type WardCase = {
   id: string; wardId: string | null; typeKey: string | null; status: string; priority: string; summary: string | null;
@@ -58,8 +59,7 @@ export default function WardDashboardPage() {
     finally { setBusyId(""); }
   }
 
-  return <main className="page-shell">
-    <nav className="topbar"><a className="brand" href="/">Effi<span> ward workspace</span></a><a className="text-link" href="/">Home</a></nav>
+  return <WorkspaceFrame role="ward_admin" subtitle="Ward operations">
     <section className="content-wrap ward-dashboard">
       <p className="eyebrow">Ward operations</p><h1>Ward progress</h1>
       <p className="muted">Assign workers, track progress in your wards, and review after-photos before marking work resolved.</p>
@@ -89,5 +89,5 @@ export default function WardDashboardPage() {
         </article>)}</div>}
       </>}
     </section>
-  </main>;
+  </WorkspaceFrame>;
 }

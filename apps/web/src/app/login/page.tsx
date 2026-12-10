@@ -64,6 +64,8 @@ export default function LoginPage() {
   return (
     <main className="page-shell">
       <nav className="topbar"><a className="brand" href="/">Effi<span> civic reports</span></a><a className="text-link" href="/">Home</a></nav>
+      <section className="auth-layout">
+      <div className="auth-visual"><div className="auth-visual-brand"><strong>Effi</strong><span>People · Progress · Safer communities</span></div><div className="auth-visual-copy"><p className="eyebrow">BETTER SERVICES START HERE</p><h2>Make local<br/>progress visible.</h2><p>One trusted place to report an issue, follow the work, and keep your community moving.</p></div><div className="auth-visual-note"><span>01</span><span>Listen locally. Follow through clearly.</span></div><a className="photo-credit auth-photo-credit" href="https://unsplash.com/photos/los-trabajadores-estan-reparando-una-tuberia-en-el-suelo-KdOwLBmZAbI" target="_blank" rel="noreferrer">Photo via Unsplash</a></div>
       <section className="panel auth-panel">
         <p className="eyebrow">Secure phone access</p>
         <h1>{sent ? "Enter your verification code" : "Continue with your phone"}</h1>
@@ -85,6 +87,7 @@ export default function LoginPage() {
         )}
         {error && <p className="error-message" role="alert">{error}</p>}
         {sent && <p className="hint">In local development, the OTP is printed in the API terminal. The code expires after 10 minutes.</p>}
+      </section>
       </section>
     </main>
   );

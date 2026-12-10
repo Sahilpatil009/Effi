@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authenticatedApi, readSession, roleHomePath } from "../../../lib/api";
+import { WorkspaceFrame } from "../../workspace-frame";
 
 type Department = { id: string; name: string };
 type ReportType = { key: string; label: string; defaultPriority: string; slaHours: number; defaultDepartmentId: string | null };
@@ -75,8 +76,7 @@ export default function AdminRoutingPage() {
   }
 
   return (
-    <main className="page-shell">
-      <nav className="topbar"><a className="brand" href="/">Effi<span> administration</span></a><a className="text-link" href="/">Home</a></nav>
+    <WorkspaceFrame role="admin" subtitle="Routing configuration">
       <section className="content-wrap admin-content">
         <p className="eyebrow">System setup</p>
         <h1>Routing configuration</h1>
@@ -120,6 +120,6 @@ export default function AdminRoutingPage() {
           </div>
         </>}
       </section>
-    </main>
+    </WorkspaceFrame>
   );
 }

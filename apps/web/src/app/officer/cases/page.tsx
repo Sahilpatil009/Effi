@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authenticatedApi, readSession } from "../../../lib/api";
+import { WorkspaceFrame } from "../../workspace-frame";
 
 type QueueCase = {
   id: string;
@@ -90,8 +91,7 @@ export default function OfficerCasesPage() {
   }
 
   return (
-    <main className="page-shell">
-      <nav className="topbar"><a className="brand" href="/">Effi<span> staff workspace</span></a><div className="nav-actions"><a className="text-link" href="/my-reports">Citizen view</a><a className="text-link" href="/">Home</a></div></nav>
+    <WorkspaceFrame role={myRole || "officer"} subtitle="Case operations">
       <section className="content-wrap">
         <p className="eyebrow">Officer workspace</p>
         <div className="queue-title"><div><h1>Case queue</h1><p className="muted">Review and progress cases assigned to your department.</p></div><label className="filter-label">Status<select value={status} onChange={(event) => setStatus(event.target.value)}>{statusOptions.map((option) => <option key={option} value={option}>{option ? pretty(option) : "All active cases"}</option>)}</select></label></div>
@@ -119,6 +119,6 @@ export default function OfficerCasesPage() {
           </article>;
         })}</div>}
       </section>
-    </main>
+    </WorkspaceFrame>
   );
 }
